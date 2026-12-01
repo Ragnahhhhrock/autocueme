@@ -7,6 +7,13 @@
   var playBtn = $("playBtn"), stream = null, raf = 0, last = 0, pos = 0, playing = false, counting = 0;
   var micBtn = $("micBtn"), micLive = $("micLive");
   var KEY = "autocue.v1";
+  var openedAt = 0, finished = false;
+
+  /* GA4 events (no script text is ever sent) */
+  function track(name, params) {
+    try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch (e) {}
+  }
+  function words(t) { var m = t.trim().match(/\S+/g); return m ? m.length : 0; }
 
   function load() {
     try {
@@ -38,7 +45,11 @@
     last = t;
     pos += (+speed.value) * 15 * dt * (size.value / 40);
     var max = scroller.scrollHeight - scroller.clientHeight;
-    if (pos >= max) { pos = max; scroller.scrollTop = pos; pause(); playBtn.textContent = "Restart"; return; }
+    if (pos >= max) {
+      pos = max; scroller.scrollTop = pos; pause(); playBtn.textContent = "Restart";
+      if (!finished) { finished = true; track("prompter_complete", { seconds: Math.round((Date.now() - openedAt) / 1000), speed: +speed.value }); }
+      return;
+    }
     scroller.scrollTop = pos;
     raf = requestAnimationFrame(frame);
   }
@@ -67,18 +78,21 @@
   function open() {
     if (typeof stopListening === "function") stopListening();
     var text = script.value.trim();
-    if (!text) { statusEl.textContent = "Add some script text first."; script.focus(); return; }
+    if (!text) { statusEl.textContent = "Add some script text first."; track("prompter_start_blocked", { reason: "empty_script" }); script.focus(); return; }
     statusEl.textContent = "";
     save(); sync();
     ptext.textContent = text;
     prompter.dataset.open = "true";
     document.body.style.overflow = "hidden";
     pos = 0; scroller.scrollTop = 0; playing = false; playBtn.textContent = "Pause";
+    openedAt = Date.now(); finished = false;
+    track("prompter_start", { word_count: words(text), speed: +speed.value, font_size: +size.value, mirror: isOn(mirrorBtn), camera: isOn(camBtn) });
     if (isOn(camBtn)) startCam();
     countdown(play);
     playBtn.focus();
   }
   function close() {
+    track("prompter_close", { seconds: Math.round((Date.now() - openedAt) / 1000), completed: finished });
     pause();
     if (counting) { clearInterval(counting); counting = 0; count.dataset.on = "false"; }
     prompter.dataset.open = "false";
@@ -91,7 +105,7 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { statusEl.textContent = "Camera preview is not supported here."; return; }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function (s) {
       stream = s; cam.srcObject = s; cam.classList.add("on");
-    }).catch(function () { statusEl.textContent = "Camera not available. The prompter still works."; });
+    }).catch(function () { track("camera_error"); statusEl.textContent = "Camera not available. The prompter still works."; });
   }
   function stopCam() {
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
@@ -103,15 +117,15 @@
   script.addEventListener("input", save);
   speed.addEventListener("input", function () { sync(); save(); });
   size.addEventListener("input", function () { sync(); save(); });
-  mirrorBtn.addEventListener("click", function () { setPressed(mirrorBtn, !isOn(mirrorBtn)); sync(); save(); });
-  camBtn.addEventListener("click", function () { setPressed(camBtn, !isOn(camBtn)); });
+  mirrorBtn.addEventListener("click", function () { setPressed(mirrorBtn, !isOn(mirrorBtn)); sync(); save(); track("mirror_toggle", { enabled: isOn(mirrorBtn) }); });
+  camBtn.addEventListener("click", function () { setPressed(camBtn, !isOn(camBtn)); track("camera_toggle", { enabled: isOn(camBtn) }); });
   startBtn.addEventListener("click", open);
   playBtn.addEventListener("click", toggle);
   $("closeBtn").addEventListener("click", close);
-  $("slowBtn").addEventListener("click", function () { bump(speed, -1); });
-  $("fastBtn").addEventListener("click", function () { bump(speed, 1); });
-  $("smallBtn").addEventListener("click", function () { bump(size, -4); });
-  $("bigBtn").addEventListener("click", function () { bump(size, 4); });
+  $("slowBtn").addEventListener("click", function () { bump(speed, -1); track("speed_change", { direction: "slower", speed: +speed.value }); });
+  $("fastBtn").addEventListener("click", function () { bump(speed, 1); track("speed_change", { direction: "faster", speed: +speed.value }); });
+  $("smallBtn").addEventListener("click", function () { bump(size, -4); track("font_size_change", { direction: "smaller", font_size: +size.value }); });
+  $("bigBtn").addEventListener("click", function () { bump(size, 4); track("font_size_change", { direction: "larger", font_size: +size.value }); });
   scroller.addEventListener("click", toggle);
   scroller.addEventListener("wheel", function () { pos = scroller.scrollTop; }, { passive: true });
   scroller.addEventListener("touchend", function () { pos = scroller.scrollTop; }, { passive: true });
@@ -170,6 +184,7 @@
     statusEl.textContent = "";
     baseText = script.value.replace(/\s+$/, ""); segments = []; interim = ""; restarts = 0;
     wantListening = true;
+    track("voice_start");
     rec = new SR();
     rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-AU";
     rec.onresult = function (e) {
@@ -182,6 +197,7 @@
       restarts = 0; render();
     };
     rec.onerror = function (e) {
+      track("voice_error", { error: e.error });
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         wantListening = false;
         statusEl.textContent = "Microphone blocked. Allow it in your browser settings and try again.";
@@ -200,6 +216,7 @@
         try { rec.start(); return; } catch (e) {}
       }
       wantListening = false; micUi(false); render(); save();
+      if (segments.length) track("voice_script_added", { segments: segments.length, word_count: words(segments.join(" ")) });
       if (segments.length) statusEl.textContent = "Script added. Check it over and fix anything it misheard.";
     };
     try { rec.start(); micUi(true); } catch (e) { wantListening = false; micUi(false); }
