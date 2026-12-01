@@ -46,4 +46,4 @@ Only the scrolling script and the 2px button press. `prefers-reduced-motion` rem
 ## Imagery and metadata
 - `assets/og.png` 1200x630 (Open Graph), `assets/twitter-card.png` 1200x600 (Twitter summary_large_image). Blue ground, white and yellow Bricolage headline, phone with a yellow reading band.
 - `assets/favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`: cue-yellow tile with three ink lines.
-- `assets/autocue-explainer.mp4` and its poster still use the earlier dark look. Re-record when convenient.
+- `assets/autocue-explainer.mp4` and `assets/explainer-poster.jpg`: 32 s narrated explainer in the Pop look (blue and cue scenes, ink outlines, hard shadows, Bricolage and DM Sans).
