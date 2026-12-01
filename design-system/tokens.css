@@ -1,0 +1,46 @@
+/* Autocue design tokens. Source of truth: tokens.json */
+:root {
+  color-scheme: dark;
+
+  --ink: #0B0E14;
+  --surface: #141925;
+  --surface-2: #1C2333;
+  --line: #3A4668;
+  --text: #F4F6FB;
+  --muted: #A8B2C8;
+  --cue: #FFC93C;
+  --rec: #FF4D5E;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --fs-display: 2.5rem;
+  --fs-title: 1.75rem;
+  --fs-lead: 1.25rem;
+  --fs-body: 1.0625rem;
+  --fs-small: .875rem;
+  --fs-label: .8125rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  --border-w: 2px;
+  --shadow-hard-sm: 3px 3px 0 0 #000;
+  --shadow-hard-md: 5px 5px 0 0 #000;
+  --touch-min: 48px;
+}
+
+@media (min-width: 640px) {
+  :root { --fs-display: 3.5rem; --fs-title: 2.25rem; --fs-lead: 1.375rem; }
+}
+@media (min-width: 960px) {
+  :root { --fs-display: 4rem; }
+}
