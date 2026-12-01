@@ -8,7 +8,7 @@
   var micBtn = $("micBtn"), micLive = $("micLive");
   var camPreview = $("camPreview"), camBox = $("camBox"), camSelect = $("camSelect"), camSelWrap = $("camSelWrap");
   var recBtn = $("recBtn"), recChips = $("recChips"), recInd = $("recInd"), recTime = $("recTime"), camHint = $("camHint");
-  var result = $("result"), resultVideo = $("resultVideo"), downloadA = $("download");
+  var result = $("result"), resultVideo = $("resultVideo"), downloadA = $("download"), saveBtn = $("saveBtn"), resultFile = null;
   var recorder = null, chunks = [], recStart = 0, recTimer = 0, resultUrl = "";
   var KEY = "autocue.v1";
   var openedAt = 0, finished = false;
@@ -122,7 +122,7 @@
     camBox.dataset.on = on ? "true" : "false";
     recChips.hidden = !on;
     if (!on) { setPressed(recBtn, false); camSelWrap.hidden = true; }
-    camHint.textContent = on ? "Camera is on. Press Start prompter to read with it behind your script." : "Use your computer\u2019s webcam to see yourself while you read. Your browser will ask permission first.";
+    camHint.textContent = on ? "Camera is on. Press Start prompter to read with it behind your script." : "Use your camera to see yourself while you read. Your browser will ask permission first.";
   }
   function fillDevices() {
     if (!navigator.mediaDevices.enumerateDevices) return;
@@ -164,7 +164,7 @@
   /* Recording: camera plus microphone, saved on this device only */
   function pickType() {
     if (!window.MediaRecorder) return "";
-    var t = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+    var t = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
     for (var i = 0; i < t.length; i++) if (MediaRecorder.isTypeSupported(t[i])) return t[i];
     return "";
   }
@@ -186,9 +186,13 @@
         if (resultUrl) URL.revokeObjectURL(resultUrl);
         resultUrl = URL.createObjectURL(new Blob(chunks, { type: mime }));
         resultVideo.src = resultUrl; downloadA.href = resultUrl;
-        downloadA.download = "autocue-recording." + (/mp4/.test(mime) ? "mp4" : "webm");
+        var ext = /mp4/.test(mime) ? "mp4" : "webm";
+        downloadA.download = "autocue-recording." + ext;
+        resultFile = null;
+        try { resultFile = new File(chunks, "autocue-recording." + ext, { type: mime.split(";")[0] }); } catch (e) {}
+        saveBtn.hidden = !(resultFile && navigator.canShare && navigator.canShare({ files: [resultFile] }));
         result.hidden = false;
-        statusEl.textContent = "Recording saved. Download it below the camera.";
+        statusEl.textContent = "Recording saved. Tap Save to Photos or Download video below the camera.";
         track("recording_saved", { seconds: Math.round((Date.now() - recStart) / 1000) });
         recorder = null;
       };
@@ -198,6 +202,11 @@
       track("recording_start");
     }).catch(function () { statusEl.textContent = "Microphone blocked, so the video was not recorded. Allow it and try again."; });
   }
+  saveBtn.addEventListener("click", function () {
+    if (!resultFile) return;
+    navigator.share({ files: [resultFile], title: "Autocue recording" }).then(function () { track("recording_shared"); })
+      .catch(function (e) { if (e && e.name !== "AbortError") statusEl.textContent = "Could not open the share sheet. Use Download video instead."; });
+  });
   function stopRecording() {
     if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} }
     else { clearInterval(recTimer); recInd.hidden = true; }
@@ -234,7 +243,7 @@
 
   /* Voice to script: browser speech recognition, tidied into script text */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, wantListening = false, segments = [], baseText = "", interim = "", restarts = 0;
+  var rec = null, wantListening = false, segments = [], sessionSegs = [], baseText = "", interim = "", restarts = 0;
 
   function tidySegment(t) {
     t = " " + t.trim() + " ";
@@ -258,7 +267,7 @@
     return /\s$/.test(a) ? a + b : a + (/\n$/.test(b) ? "" : " ") + b;
   }
   function render() {
-    var spoken = segments.join(" ").replace(/ ?\n ?/g, "\n");
+    var spoken = segments.concat(sessionSegs).join(" ").replace(/ ?\n ?/g, "\n");
     var live = interim ? join(spoken, interim.trim()) : spoken;
     script.value = join(baseText, live);
     script.scrollTop = script.scrollHeight;
@@ -276,51 +285,56 @@
   function startListening() {
     if (!SR) return;
     statusEl.textContent = "";
-    baseText = script.value.replace(/\s+$/, ""); segments = []; interim = ""; restarts = 0;
+    baseText = script.value.replace(/\s+$/, ""); segments = []; sessionSegs = []; interim = ""; restarts = 0;
     wantListening = true;
     track("voice_start");
     rec = new SR();
     rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-AU";
     rec.onresult = function (e) {
-      interim = "";
-      for (var i = e.resultIndex; i < e.results.length; i++) {
+      /* Rebuild from every result each time: Android Chrome repeats and revises results */
+      interim = ""; sessionSegs = [];
+      for (var i = 0; i < e.results.length; i++) {
         var r = e.results[i];
-        if (r.isFinal) { var seg = tidySegment(r[0].transcript); if (seg) segments.push(seg); }
+        if (r.isFinal) { var seg = tidySegment(r[0].transcript); if (seg) sessionSegs.push(seg); }
         else interim += r[0].transcript;
       }
       restarts = 0; render();
     };
     rec.onerror = function (e) {
       track("voice_error", { error: e.error });
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        wantListening = false;
-        statusEl.textContent = "Microphone blocked. Allow it in your browser settings and try again.";
-      } else if (e.error === "audio-capture") {
-        wantListening = false;
-        statusEl.textContent = "No microphone found.";
-      } else if (e.error === "network") {
-        wantListening = false;
-        statusEl.textContent = "Speech recognition needs an internet connection.";
-      }
+      var m = "";
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") m = "Microphone blocked. Allow it in your browser or phone settings, then try again.";
+      else if (e.error === "audio-capture") m = "No microphone found.";
+      else if (e.error === "network") m = "Speech recognition needs an internet connection.";
+      else if (e.error === "language-not-supported") m = "Your language is not supported for voice. Use your keyboard microphone instead.";
+      if (m) { wantListening = false; statusEl.textContent = m; micLive.textContent = m; }
     };
     rec.onend = function () {
-      if (interim.trim()) { var seg = tidySegment(interim); if (seg) segments.push(seg); interim = ""; }
+      if (interim.trim()) { var seg = tidySegment(interim); if (seg) sessionSegs.push(seg); interim = ""; }
+      segments = segments.concat(sessionSegs); sessionSegs = [];
       if (wantListening && restarts < 20) {
         restarts++;
-        try { rec.start(); return; } catch (e) {}
+        setTimeout(function () {
+          if (!wantListening) return;
+          try { rec.start(); } catch (e) { wantListening = false; micUi(false); render(); save(); }
+        }, 250);
+        return;
       }
       wantListening = false; micUi(false); render(); save();
-      if (segments.length) track("voice_script_added", { segments: segments.length, word_count: words(segments.join(" ")) });
-      if (segments.length) statusEl.textContent = "Script added. Check it over and fix anything it misheard.";
+      if (segments.length) {
+        track("voice_script_added", { segments: segments.length, word_count: words(segments.join(" ")) });
+        statusEl.textContent = "Script added. Check it over and fix anything it misheard.";
+      }
     };
     try { rec.start(); micUi(true); } catch (e) { wantListening = false; micUi(false); }
   }
   if (!SR) {
-    micBtn.hidden = true;
-    micLive.textContent = "Voice input is not supported in this browser. Try Chrome, Edge or Safari.";
+    micBtn.addEventListener("click", function () {
+      micLive.textContent = "Voice input is not supported in this browser. Tap the text box and use the microphone key on your keyboard instead, or try Chrome (Android) or Safari (iPhone).";
+    });
   } else {
     micBtn.addEventListener("click", function () { wantListening ? stopListening() : startListening(); });
-    script.addEventListener("input", function () { if (wantListening) { baseText = script.value; segments = []; interim = ""; } });
+    script.addEventListener("input", function () { if (wantListening) { baseText = script.value; segments = []; sessionSegs = []; interim = ""; } });
   }
 
   load(); sync();

@@ -68,7 +68,8 @@ textarea.listening{border-color:var(--rec)}
 .result{margin:var(--space-3) 0 0;padding:var(--space-3);background:var(--surface-2);border:var(--border-w) solid var(--line);border-radius:var(--radius-sm)}
 .result h4{margin:0 0 var(--space-2)}
 .result video{width:100%;border-radius:var(--radius-sm);margin:0 0 var(--space-3);background:#000}
-.result[hidden],.chips[hidden],.camsel[hidden]{display:none}
+.result .btn{margin:0 var(--space-2) var(--space-2) 0}
+.result .btn[hidden],.result[hidden],.chips[hidden],.camsel[hidden]{display:none}
 
 /* sections */
 .hero{padding:var(--space-4) 0 var(--space-5)}

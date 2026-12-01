@@ -113,11 +113,12 @@
           <div class="chips" id="recChips" hidden>
             <button class="chip" id="recBtn" type="button" aria-pressed="false">Record video while I read</button>
           </div>
-          <p class="hint" id="camHint">Use your computer&rsquo;s webcam to see yourself while you read. Your browser will ask permission first.</p>
+          <p class="hint" id="camHint">Use your camera to see yourself while you read. Your browser will ask permission first.</p>
           <div class="result" id="result" hidden>
             <h4>Your recording</h4>
             <video id="resultVideo" controls playsinline></video>
-            <a class="btn btn--primary" id="download" download="autocue-recording.webm">Download video</a>
+            <button class="btn btn--primary" id="saveBtn" type="button" hidden>Save to Photos</button>
+            <a class="btn" id="download" download="autocue-recording.webm">Download video</a>
           </div>
         </section>
 
