@@ -333,20 +333,29 @@
       micLive.textContent = "Voice input is not supported in this browser. Tap the text box and use the microphone key on your keyboard instead, or try Chrome (Android) or Safari (iPhone).";
     });
   } else {
-    /* Ask for mic permission explicitly on tap, so mobile browsers show their prompt */
-    micBtn.addEventListener("click", function () {
-      if (wantListening) { stopListening(); return; }
+    /* Ask for mic permission explicitly on tap, so mobile browsers show their Allow prompt */
+    var UNBLOCK = "Microphone is blocked for this site. Tap the lock or settings icon in the address bar, set Microphone to Allow, then reload the page and tap again. On iPhone: Settings > Safari > Microphone > Allow.";
+    function micDenied(msg) { micLive.textContent = msg; statusEl.textContent = msg; }
+    function askMic() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startListening(); return; }
-      micLive.textContent = "Asking for microphone access. Choose Allow.";
+      micLive.textContent = "Allow microphone access when your browser asks.";
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (m) {
         m.getTracks().forEach(function (t) { t.stop(); });
         micLive.textContent = "";
         startListening();
       }).catch(function (e) {
         track("voice_error", { error: (e && e.name) || "mic_permission" });
-        var msg = (e && e.name === "NotFoundError") ? "No microphone found." : "Microphone blocked. Allow it in your browser or phone settings, then tap again.";
-        micLive.textContent = msg; statusEl.textContent = msg;
+        micDenied((e && e.name === "NotFoundError") ? "No microphone found." : UNBLOCK);
       });
+    }
+    micBtn.addEventListener("click", function () {
+      if (wantListening) { stopListening(); return; }
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: "microphone" }).then(function (p) {
+          if (p.state === "denied") { track("voice_error", { error: "blocked_by_default" }); micDenied(UNBLOCK); }
+          else askMic();
+        }).catch(askMic);
+      } else askMic();
     });
     script.addEventListener("input", function () { if (wantListening) { baseText = script.value; segments = []; sessionSegs = []; interim = ""; } });
   }
