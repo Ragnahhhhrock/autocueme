@@ -328,7 +328,12 @@
     };
     try { rec.start(); micUi(true); } catch (e) { wantListening = false; micUi(false); }
   }
-  if (!SR) {
+  var isMobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isMobile) {
+    /* Voice to script is for computers only */
+    var voiceBox = micBtn.parentNode;
+    voiceBox.hidden = true; voiceBox.style.display = "none";
+  } else if (!SR) {
     micBtn.addEventListener("click", function () {
       micLive.textContent = "Voice input is not supported in this browser. Tap the text box and use the microphone key on your keyboard instead, or try Chrome (Android) or Safari (iPhone).";
     });
