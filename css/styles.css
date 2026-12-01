@@ -51,6 +51,25 @@ textarea.listening{border-color:var(--rec)}
 .hint{font-size:var(--fs-small);color:var(--muted);margin:var(--space-3) 0 0}
 .status{min-height:1.5em;font-size:var(--fs-small);color:var(--muted);margin:var(--space-2) 0 0}
 
+/* steps */
+.step{margin:0 0 var(--space-4);padding:0 0 var(--space-3);border-bottom:var(--border-w) solid var(--line)}
+.step h3{display:flex;align-items:center;gap:10px;margin:0 0 var(--space-3);font-size:1.125rem}
+.step h3 b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cue);color:var(--ink);font-size:1rem}
+.step h3 small{font-weight:600;color:var(--muted);font-size:var(--fs-small)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cambox{position:relative;aspect-ratio:16/9;background:var(--ink);border:var(--border-w) solid var(--line);border-radius:var(--radius-sm);overflow:hidden;margin:0 0 var(--space-3)}
+.cambox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+.cambox[data-on=true] video{display:block}
+.cambox__off{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-weight:700}
+.cambox[data-on=true] .cambox__off{display:none}
+.camrow{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:0 0 var(--space-3)}
+.camsel select{min-height:var(--touch-min);max-width:100%;padding:8px 14px;background:var(--surface-2);color:var(--text);border:var(--border-w) solid var(--line);border-radius:var(--radius-pill);font:600 .9375rem var(--font-sans)}
+.camrow .btn[aria-pressed=true]{background:var(--surface-2)}
+.result{margin:var(--space-3) 0 0;padding:var(--space-3);background:var(--surface-2);border:var(--border-w) solid var(--line);border-radius:var(--radius-sm)}
+.result h4{margin:0 0 var(--space-2)}
+.result video{width:100%;border-radius:var(--radius-sm);margin:0 0 var(--space-3);background:#000}
+.result[hidden],.chips[hidden],.camsel[hidden]{display:none}
+
 /* sections */
 .hero{padding:var(--space-4) 0 var(--space-5)}
 .section{padding:var(--space-5) 0}
@@ -70,7 +89,7 @@ footer .coffee{margin:0 0 var(--space-3)}
 /* prompter */
 .prompter{position:fixed;inset:0;z-index:100;background:var(--ink);display:none;flex-direction:column}
 .prompter[data-open=true]{display:flex}
-.prompter video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;display:none}
+.prompter video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;display:none;transform:scaleX(-1)}
 .prompter video.on{display:block}
 .prompter__view{position:relative;flex:1;overflow:hidden}
 .prompter__scroll{position:absolute;inset:0;overflow-y:scroll;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:38vh var(--space-4) 70vh;touch-action:pan-y}
@@ -79,6 +98,9 @@ footer .coffee{margin:0 0 var(--space-3)}
 .prompter__text.mirror{transform:scaleX(-1)}
 .prompter__line{position:absolute;left:0;right:0;top:38%;height:0;border-top:3px solid var(--cue);pointer-events:none}
 .prompter__line::before{content:"";position:absolute;left:0;top:-11px;border:10px solid transparent;border-left:16px solid var(--cue);border-right:0}
+.prompter__rec{position:absolute;top:var(--space-3);right:var(--space-3);display:flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(11,14,20,.8);border:var(--border-w) solid var(--rec);border-radius:var(--radius-pill);font-weight:800;font-size:var(--fs-small);z-index:2}
+.prompter__rec[hidden]{display:none}
+.prompter__rec i{width:12px;height:12px;border-radius:50%;background:var(--rec)}
 .prompter__count{position:absolute;inset:0;display:none;place-items:center;font-size:30vmin;font-weight:800;color:var(--cue);background:rgba(11,14,20,.8);pointer-events:none}
 .prompter__count[data-on=true]{display:grid}
 .bar{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--space-2);padding:var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));background:var(--surface);border-top:var(--border-w) solid var(--line);position:relative}

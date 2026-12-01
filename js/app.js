@@ -6,6 +6,10 @@
   var prompter = $("prompter"), scroller = $("scroller"), ptext = $("ptext"), count = $("count"), cam = $("cam");
   var playBtn = $("playBtn"), stream = null, raf = 0, last = 0, pos = 0, playing = false, counting = 0;
   var micBtn = $("micBtn"), micLive = $("micLive");
+  var camPreview = $("camPreview"), camBox = $("camBox"), camSelect = $("camSelect"), camSelWrap = $("camSelWrap");
+  var recBtn = $("recBtn"), recChips = $("recChips"), recInd = $("recInd"), recTime = $("recTime"), camHint = $("camHint");
+  var result = $("result"), resultVideo = $("resultVideo"), downloadA = $("download");
+  var recorder = null, chunks = [], recStart = 0, recTimer = 0, resultUrl = "";
   var KEY = "autocue.v1";
   var openedAt = 0, finished = false;
 
@@ -86,8 +90,9 @@
     document.body.style.overflow = "hidden";
     pos = 0; scroller.scrollTop = 0; playing = false; playBtn.textContent = "Pause";
     openedAt = Date.now(); finished = false;
-    track("prompter_start", { word_count: words(text), speed: +speed.value, font_size: +size.value, mirror: isOn(mirrorBtn), camera: isOn(camBtn) });
-    if (isOn(camBtn)) startCam();
+    track("prompter_start", { word_count: words(text), speed: +speed.value, font_size: +size.value, mirror: isOn(mirrorBtn), camera: !!stream, recording: isOn(recBtn) });
+    attachCam();
+    if (isOn(recBtn) && stream) startRecording();
     countdown(play);
     playBtn.focus();
   }
@@ -97,19 +102,105 @@
     if (counting) { clearInterval(counting); counting = 0; count.dataset.on = "false"; }
     prompter.dataset.open = "false";
     document.body.style.overflow = "";
-    stopCam();
+    stopRecording();
+    cam.srcObject = null; cam.classList.remove("on");
     startBtn.focus();
   }
 
-  function startCam() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { statusEl.textContent = "Camera preview is not supported here."; return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function (s) {
-      stream = s; cam.srcObject = s; cam.classList.add("on");
-    }).catch(function () { track("camera_error"); statusEl.textContent = "Camera not available. The prompter still works."; });
+  /* Camera: turned on from the page (step 3), reused inside the prompter */
+  function camError(e) {
+    var n = e && e.name, msg;
+    if (n === "NotAllowedError" || n === "SecurityError") msg = "Camera blocked. Click the camera icon in your address bar, choose Allow, then try again.";
+    else if (n === "NotFoundError" || n === "OverconstrainedError") msg = "No camera found. Plug one in and try again.";
+    else if (n === "NotReadableError" || n === "AbortError") msg = "Your camera is in use by another app. Close it and try again.";
+    else msg = "Camera not available. The prompter still works without it.";
+    statusEl.textContent = msg; track("camera_error", { error: n || "unknown" });
+  }
+  function camUi(on) {
+    setPressed(camBtn, on);
+    camBtn.textContent = on ? "Turn off camera" : "Turn on camera";
+    camBox.dataset.on = on ? "true" : "false";
+    recChips.hidden = !on;
+    if (!on) { setPressed(recBtn, false); camSelWrap.hidden = true; }
+    camHint.textContent = on ? "Camera is on. Press Start prompter to read with it behind your script." : "Use your computer\u2019s webcam to see yourself while you read. Your browser will ask permission first.";
+  }
+  function fillDevices() {
+    if (!navigator.mediaDevices.enumerateDevices) return;
+    navigator.mediaDevices.enumerateDevices().then(function (list) {
+      var cams = list.filter(function (d) { return d.kind === "videoinput"; });
+      var cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId;
+      camSelect.innerHTML = "";
+      cams.forEach(function (d, i) {
+        var o = document.createElement("option");
+        o.value = d.deviceId; o.textContent = d.label || ("Camera " + (i + 1));
+        if (d.deviceId === cur) o.selected = true;
+        camSelect.appendChild(o);
+      });
+      camSelWrap.hidden = cams.length < 2;
+    }).catch(function () {});
+  }
+  function startCam(deviceId) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { statusEl.textContent = "Camera is not supported in this browser."; return; }
+    var v = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = "user";
+    statusEl.textContent = "Asking for camera access. Choose Allow in your browser.";
+    navigator.mediaDevices.getUserMedia({ video: v, audio: false }).then(function (s) {
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = s; camPreview.srcObject = s; camUi(true); statusEl.textContent = ""; fillDevices();
+      s.getVideoTracks()[0].addEventListener("ended", function () { if (stream === s) stopCam(); });
+    }).catch(function (e) { camUi(false); camError(e); });
   }
   function stopCam() {
+    stopRecording();
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-    cam.srcObject = null; cam.classList.remove("on");
+    camPreview.srcObject = null; cam.srcObject = null; cam.classList.remove("on");
+    camUi(false);
+  }
+  function attachCam() {
+    if (stream) { cam.srcObject = stream; cam.classList.add("on"); }
+    else { cam.srcObject = null; cam.classList.remove("on"); }
+  }
+
+  /* Recording: camera plus microphone, saved on this device only */
+  function pickType() {
+    if (!window.MediaRecorder) return "";
+    var t = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+    for (var i = 0; i < t.length; i++) if (MediaRecorder.isTypeSupported(t[i])) return t[i];
+    return "";
+  }
+  function fmt(sec) { return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
+  function startRecording() {
+    if (!stream || recorder) return;
+    if (!window.MediaRecorder) { statusEl.textContent = "Recording is not supported in this browser. Try Chrome, Edge or Firefox."; return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (a) {
+      var mixed = new MediaStream(stream.getVideoTracks().concat(a.getAudioTracks()));
+      var type = pickType();
+      chunks = [];
+      try { recorder = new MediaRecorder(mixed, type ? { mimeType: type } : undefined); } catch (e) { a.getTracks().forEach(function (t) { t.stop(); }); statusEl.textContent = "Could not start recording."; return; }
+      var mime = recorder.mimeType || type || "video/webm";
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstop = function () {
+        a.getTracks().forEach(function (t) { t.stop(); });
+        clearInterval(recTimer); recInd.hidden = true;
+        if (!chunks.length) return;
+        if (resultUrl) URL.revokeObjectURL(resultUrl);
+        resultUrl = URL.createObjectURL(new Blob(chunks, { type: mime }));
+        resultVideo.src = resultUrl; downloadA.href = resultUrl;
+        downloadA.download = "autocue-recording." + (/mp4/.test(mime) ? "mp4" : "webm");
+        result.hidden = false;
+        statusEl.textContent = "Recording saved. Download it below the camera.";
+        track("recording_saved", { seconds: Math.round((Date.now() - recStart) / 1000) });
+        recorder = null;
+      };
+      recorder.start(1000); recStart = Date.now();
+      recInd.hidden = false; recTime.textContent = "REC 0:00";
+      recTimer = setInterval(function () { recTime.textContent = "REC " + fmt(Math.round((Date.now() - recStart) / 1000)); }, 500);
+      track("recording_start");
+    }).catch(function () { statusEl.textContent = "Microphone blocked, so the video was not recorded. Allow it and try again."; });
+  }
+  function stopRecording() {
+    if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} }
+    else { clearInterval(recTimer); recInd.hidden = true; }
   }
 
   function bump(el, d) { el.value = clamp(+el.value + d, +el.min, +el.max); sync(); save(); }
@@ -118,7 +209,10 @@
   speed.addEventListener("input", function () { sync(); save(); });
   size.addEventListener("input", function () { sync(); save(); });
   mirrorBtn.addEventListener("click", function () { setPressed(mirrorBtn, !isOn(mirrorBtn)); sync(); save(); track("mirror_toggle", { enabled: isOn(mirrorBtn) }); });
-  camBtn.addEventListener("click", function () { setPressed(camBtn, !isOn(camBtn)); track("camera_toggle", { enabled: isOn(camBtn) }); });
+  camBtn.addEventListener("click", function () { var on = !stream; track("camera_toggle", { enabled: on }); if (on) startCam(); else stopCam(); });
+  camSelect.addEventListener("change", function () { startCam(camSelect.value); });
+  recBtn.addEventListener("click", function () { setPressed(recBtn, !isOn(recBtn)); });
+  window.addEventListener("pagehide", function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); });
   startBtn.addEventListener("click", open);
   playBtn.addEventListener("click", toggle);
   $("closeBtn").addEventListener("click", close);

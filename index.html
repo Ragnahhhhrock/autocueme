@@ -68,30 +68,62 @@
       </div>
 
       <div class="card" id="app">
-        <h2>Your script</h2>
-        <label class="field">
-          <span>Paste or type it here</span>
-          <textarea id="script" rows="9" spellcheck="true" placeholder="Hi, I'm... Today I want to show you..."></textarea>
-        </label>
-        <div class="voice">
-          <button class="chip chip--mic" id="micBtn" type="button" aria-pressed="false">Speak your script</button>
-          <span class="voice__live" id="micLive" aria-live="polite"></span>
-        </div>
-        <label class="field">
-          <span>Speed <output id="speedOut">4</output></span>
-          <input id="speed" type="range" min="1" max="10" step="1" value="4" aria-label="Scroll speed">
-        </label>
-        <label class="field">
-          <span>Text size <output id="sizeOut">40 px</output></span>
-          <input id="size" type="range" min="20" max="96" step="2" value="40" aria-label="Text size">
-        </label>
-        <div class="chips">
-          <button class="chip" id="mirrorBtn" type="button" aria-pressed="false">Mirror text</button>
-          <button class="chip" id="camBtn" type="button" aria-pressed="false">Show camera</button>
-        </div>
-        <button class="btn btn--primary btn--block" id="startBtn" type="button">Start</button>
+        <h2>Set up your prompter</h2>
+
+        <section class="step" aria-labelledby="s1">
+          <h3 id="s1"><b>1</b> Your script</h3>
+          <label class="field">
+            <span>Paste or type it here</span>
+            <textarea id="script" rows="9" spellcheck="true" placeholder="Hi, I'm... Today I want to show you..."></textarea>
+          </label>
+          <div class="voice">
+            <button class="chip chip--mic" id="micBtn" type="button" aria-pressed="false">Speak your script</button>
+            <span class="voice__live" id="micLive" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <section class="step" aria-labelledby="s2">
+          <h3 id="s2"><b>2</b> How it reads</h3>
+          <label class="field">
+            <span>Speed <output id="speedOut">4</output></span>
+            <input id="speed" type="range" min="1" max="10" step="1" value="4" aria-label="Scroll speed">
+          </label>
+          <label class="field">
+            <span>Text size <output id="sizeOut">40 px</output></span>
+            <input id="size" type="range" min="20" max="96" step="2" value="40" aria-label="Text size">
+          </label>
+          <div class="chips">
+            <button class="chip" id="mirrorBtn" type="button" aria-pressed="false">Mirror text</button>
+          </div>
+        </section>
+
+        <section class="step" aria-labelledby="s3">
+          <h3 id="s3"><b>3</b> Camera <small>optional</small></h3>
+          <div class="cambox" id="camBox" data-on="false">
+            <video id="camPreview" playsinline muted autoplay></video>
+            <p class="cambox__off" id="camOff">Camera is off</p>
+          </div>
+          <div class="camrow">
+            <button class="btn" id="camBtn" type="button" aria-pressed="false">Turn on camera</button>
+            <label class="camsel" id="camSelWrap" hidden>
+              <span class="sr">Choose camera</span>
+              <select id="camSelect"></select>
+            </label>
+          </div>
+          <div class="chips" id="recChips" hidden>
+            <button class="chip" id="recBtn" type="button" aria-pressed="false">Record video while I read</button>
+          </div>
+          <p class="hint" id="camHint">Use your computer&rsquo;s webcam to see yourself while you read. Your browser will ask permission first.</p>
+          <div class="result" id="result" hidden>
+            <h4>Your recording</h4>
+            <video id="resultVideo" controls playsinline></video>
+            <a class="btn btn--primary" id="download" download="autocue-recording.webm">Download video</a>
+          </div>
+        </section>
+
+        <button class="btn btn--primary btn--block" id="startBtn" type="button">Start prompter</button>
         <p class="status" id="status" role="status"></p>
-        <p class="hint">Your script is saved in this browser only. If you use voice, your browser's speech service hears the audio.</p>
+        <p class="hint">Start gives a 3 second countdown, then your script scrolls. Click the text or press Space to pause. Your script is saved in this browser only. If you use voice, your browser&rsquo;s speech service hears the audio.</p>
       </div>
     </section>
 
@@ -100,18 +132,19 @@
       <h2 id="how">Three taps to recording</h2>
       <ol class="steps">
         <li><b>1</b><div><h3>Paste your script</h3><p>Type it, paste it, or tap Speak your script and talk it through. It is saved as you go.</p></div></li>
-        <li><b>2</b><div><h3>Set speed and size</h3><p>Pick a pace you can read without rushing. Mirror it if you use a glass rig.</p></div></li>
-        <li><b>3</b><div><h3>Start and record</h3><p>Count in, then start your camera app. Tap the text to pause.</p></div></li>
+        <li><b>2</b><div><h3>Set speed and size</h3><p>Pick a pace you can read without rushing. Mirror it if you use a glass rig. Turn on your webcam if you want to see yourself.</p></div></li>
+        <li><b>3</b><div><h3>Start and record</h3><p>Press Start prompter and count in. Record with the built in recorder or your own camera app. Click the text to pause.</p></div></li>
       </ol>
     </section>
 
     <section class="section" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
       <details><summary>Does it cost anything?</summary><p>No. It is free, with no sign-up.</p></details>
-      <details><summary>Does it record video?</summary><p>No. It is the prompter only. Record with your phone camera or any other app, or turn on the camera preview to see yourself while you read.</p></details>
+      <details><summary>Can I use my computer webcam?</summary><p>Yes. In step 3 press Turn on camera and allow access when your browser asks. Pick a different camera from the list if you have more than one. You can also tick Record video while I read, then download the file when you press Stop. The video never leaves your device.</p></details>
+      <details><summary>The camera will not turn on</summary><p>Click the camera icon in your browser&rsquo;s address bar and choose Allow, then try again. Also check that no other app (Zoom, Teams) is using the camera.</p></details>
       <details><summary>Where is my script stored?</summary><p>In your browser on this device. We never upload it.</p></details>
       <details><summary>How does voice to script work?</summary><p>Tap Speak your script and talk. Your words appear in the box as you speak, with capitals and full stops added. Say &ldquo;comma&rdquo;, &ldquo;question mark&rdquo; or &ldquo;new paragraph&rdquo; to add them yourself. Tap again to stop, then edit as needed. It uses your browser&rsquo;s built-in speech recognition, so the audio is handled by your browser&rsquo;s speech service (Google for Chrome, Apple for Safari). It works best in Chrome, Edge and Safari.</p></details>
-      <details><summary>Which keys work on a computer?</summary><p>Space pauses and resumes, the up and down arrows change speed, and Escape closes the prompter.</p></details>
+      <details><summary>Which keys work on a computer?</summary><p>Space pauses and resumes, the up and down arrows change speed, and Escape stops the prompter.</p></details>
     </section>
   </main>
 
@@ -127,6 +160,7 @@
     <video id="cam" playsinline muted autoplay></video>
     <div class="prompter__scroll" id="scroller"><div class="prompter__text" id="ptext"></div></div>
     <div class="prompter__line" aria-hidden="true"></div>
+    <div class="prompter__rec" id="recInd" hidden><i></i><span id="recTime">REC 0:00</span></div>
     <div class="prompter__count" id="count" data-on="false" aria-live="assertive"></div>
   </div>
   <div class="bar">
