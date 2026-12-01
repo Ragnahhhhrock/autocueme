@@ -6,7 +6,7 @@
   var prompter = $("prompter"), scroller = $("scroller"), ptext = $("ptext"), count = $("count"), cam = $("cam");
   var micBtn = $("micBtn"), micLive = $("micLive"), flipBtn = $("flipBtn");
   var recInd = $("recInd"), recTime = $("recTime");
-  var review = $("review"), resultVideo = $("resultVideo"), saveBtn = $("saveBtn"), saveTip = $("saveTip");
+  var review = $("review"), resultVideo = $("resultVideo"), saveBtn = $("saveBtn"), saveTip = $("saveTip"), folderBtn = $("folderBtn");
   var stream = null, raf = 0, last = 0, pos = 0, playing = false, counting = 0, ended = false;
   var recorder = null, chunks = [], recStart = 0, recTimer = 0, resultUrl = "", resultFile = null, resultExt = "mp4";
   var recordMode = false, facing = "user", openedAt = 0, finished = false;
@@ -150,6 +150,43 @@
     recTimer = setInterval(function () { recTime.textContent = fmt(Math.round((Date.now() - recStart) / 1000)); }, 500);
     track("recording_start");
   }
+  /* Desktop: let the user pick a folder to save videos to (File System Access API, Chrome/Edge) */
+  var canPickFolder = !isMobile && typeof window.showDirectoryPicker === "function";
+  var folderHandle = null;
+  function idb(mode, fn) {
+    return new Promise(function (res, rej) {
+      var o = indexedDB.open("autocue", 1);
+      o.onupgradeneeded = function () { o.result.createObjectStore("kv"); };
+      o.onerror = function () { rej(o.error); };
+      o.onsuccess = function () {
+        var tx = o.result.transaction("kv", mode), r = fn(tx.objectStore("kv"));
+        tx.oncomplete = function () { res(r && r.result); }; tx.onerror = function () { rej(tx.error); };
+      };
+    });
+  }
+  function folderLabel() { folderBtn.textContent = folderHandle ? "Save folder: " + folderHandle.name + " (change)" : "Choose save folder"; }
+  function pickFolder() {
+    return window.showDirectoryPicker({ id: "autocue", mode: "readwrite", startIn: "videos" }).then(function (h) {
+      folderHandle = h; folderLabel();
+      idb("readwrite", function (st) { return st.put(h, "dir"); }).catch(function () {});
+      track("save_folder_chosen");
+      return h;
+    });
+  }
+  function writeToFolder() {
+    var name = resultFile ? resultFile.name : "autocue-recording." + resultExt;
+    return folderHandle.requestPermission({ mode: "readwrite" }).then(function (p) {
+      if (p !== "granted") throw new Error("denied");
+      return folderHandle.getFileHandle(name, { create: true });
+    }).then(function (fh) { return fh.createWritable(); })
+      .then(function (w) { return fetch(resultUrl).then(function (r) { return r.blob(); }).then(function (b) { return w.write(b); }).then(function () { return w.close(); }); })
+      .then(function () { track("recording_saved_to_folder"); saveTip.textContent = "Saved to " + folderHandle.name + "/" + name; });
+  }
+  if (canPickFolder) {
+    folderBtn.hidden = false; folderLabel();
+    idb("readonly", function (st) { return st.get("dir"); }).then(function (h) { if (h) { folderHandle = h; folderLabel(); } }).catch(function () {});
+    folderBtn.addEventListener("click", function () { pickFolder().catch(function () {}); });
+  }
   function canShareFile() { return !!(resultFile && navigator.canShare && navigator.canShare({ files: [resultFile] })); }
   function showReview() {
     resultVideo.src = resultUrl;
@@ -169,6 +206,11 @@
   }
   saveBtn.addEventListener("click", function () {
     if (!resultUrl) return;
+    if (canPickFolder) {
+      (folderHandle ? Promise.resolve(folderHandle) : pickFolder()).then(writeToFolder)
+        .catch(function (e) { if (e && e.name === "AbortError") return; download(); });
+      return;
+    }
     if (isAndroid || !canShareFile()) { download(); return; }
     navigator.share({ files: [resultFile] }).then(function () { track("recording_shared"); saveTip.textContent = "Saved. Retake or edit your script."; })
       .catch(function (e) { if (e && e.name !== "AbortError") download(); });
