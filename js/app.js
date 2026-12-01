@@ -5,6 +5,7 @@
   var mirrorBtn = $("mirrorBtn"), camBtn = $("camBtn"), startBtn = $("startBtn"), statusEl = $("status");
   var prompter = $("prompter"), scroller = $("scroller"), ptext = $("ptext"), count = $("count"), cam = $("cam");
   var playBtn = $("playBtn"), stream = null, raf = 0, last = 0, pos = 0, playing = false, counting = 0;
+  var micBtn = $("micBtn"), micLive = $("micLive");
   var KEY = "autocue.v1";
 
   function load() {
@@ -64,6 +65,7 @@
   }
 
   function open() {
+    if (typeof stopListening === "function") stopListening();
     var text = script.value.trim();
     if (!text) { statusEl.textContent = "Add some script text first."; script.focus(); return; }
     statusEl.textContent = "";
@@ -121,6 +123,94 @@
     else if (e.key === "ArrowDown") { e.preventDefault(); bump(speed, -1); }
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden && playing) pause(); });
+
+  /* Voice to script: browser speech recognition, tidied into script text */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, wantListening = false, segments = [], baseText = "", interim = "", restarts = 0;
+
+  function tidySegment(t) {
+    t = " " + t.trim() + " ";
+    t = t.replace(/\s+(new paragraph|next paragraph)\s+/gi, " \n\n ")
+         .replace(/\s+(new line|next line)\s+/gi, " \n ")
+         .replace(/\s+full stop\s+/gi, ". ").replace(/\s+period\s*$/i, ". ")
+         .replace(/\s+comma\s+/gi, ", ")
+         .replace(/\s+question mark\s*/gi, "? ")
+         .replace(/\s+exclamation (mark|point)\s*/gi, "! ")
+         .replace(/\s+(colon)\s+/gi, ": ").replace(/\s+(semicolon)\s+/gi, "; ");
+    t = t.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\s+([.,?!:;])/g, "$1").trim();
+    if (!t) return "";
+    t = t.replace(/(^|[.?!]\s+|\n)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+    t = t.replace(/\bi\b/g, "I").replace(/\bi'(m|ll|ve|d)\b/g, "I'$1");
+    if (!/[.?!:;,]$|\n$/.test(t)) t += ".";
+    return t;
+  }
+  function join(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    return /\s$/.test(a) ? a + b : a + (/\n$/.test(b) ? "" : " ") + b;
+  }
+  function render() {
+    var spoken = segments.join(" ").replace(/ ?\n ?/g, "\n");
+    var live = interim ? join(spoken, interim.trim()) : spoken;
+    script.value = join(baseText, live);
+    script.scrollTop = script.scrollHeight;
+  }
+  function micUi(on) {
+    setPressed(micBtn, on);
+    micBtn.textContent = on ? "Stop speaking" : "Speak your script";
+    script.classList.toggle("listening", on);
+    micLive.textContent = on ? "Listening. Say \u201cnew paragraph\u201d for a break." : "";
+  }
+  function stopListening() {
+    wantListening = false;
+    if (rec) { try { rec.stop(); } catch (e) {} }
+  }
+  function startListening() {
+    if (!SR) return;
+    statusEl.textContent = "";
+    baseText = script.value.replace(/\s+$/, ""); segments = []; interim = ""; restarts = 0;
+    wantListening = true;
+    rec = new SR();
+    rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-AU";
+    rec.onresult = function (e) {
+      interim = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var r = e.results[i];
+        if (r.isFinal) { var seg = tidySegment(r[0].transcript); if (seg) segments.push(seg); }
+        else interim += r[0].transcript;
+      }
+      restarts = 0; render();
+    };
+    rec.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        wantListening = false;
+        statusEl.textContent = "Microphone blocked. Allow it in your browser settings and try again.";
+      } else if (e.error === "audio-capture") {
+        wantListening = false;
+        statusEl.textContent = "No microphone found.";
+      } else if (e.error === "network") {
+        wantListening = false;
+        statusEl.textContent = "Speech recognition needs an internet connection.";
+      }
+    };
+    rec.onend = function () {
+      if (interim.trim()) { var seg = tidySegment(interim); if (seg) segments.push(seg); interim = ""; }
+      if (wantListening && restarts < 20) {
+        restarts++;
+        try { rec.start(); return; } catch (e) {}
+      }
+      wantListening = false; micUi(false); render(); save();
+      if (segments.length) statusEl.textContent = "Script added. Check it over and fix anything it misheard.";
+    };
+    try { rec.start(); micUi(true); } catch (e) { wantListening = false; micUi(false); }
+  }
+  if (!SR) {
+    micBtn.hidden = true;
+    micLive.textContent = "Voice input is not supported in this browser. Try Chrome, Edge or Safari.";
+  } else {
+    micBtn.addEventListener("click", function () { wantListening ? stopListening() : startListening(); });
+    script.addEventListener("input", function () { if (wantListening) { baseText = script.value; segments = []; interim = ""; } });
+  }
 
   load(); sync();
 })();

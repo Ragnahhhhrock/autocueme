@@ -65,6 +65,10 @@
           <span>Paste or type it here</span>
           <textarea id="script" rows="9" spellcheck="true" placeholder="Hi, I'm... Today I want to show you..."></textarea>
         </label>
+        <div class="voice">
+          <button class="chip chip--mic" id="micBtn" type="button" aria-pressed="false">Speak your script</button>
+          <span class="voice__live" id="micLive" aria-live="polite"></span>
+        </div>
         <label class="field">
           <span>Speed <output id="speedOut">4</output></span>
           <input id="speed" type="range" min="1" max="10" step="1" value="4" aria-label="Scroll speed">
@@ -79,7 +83,7 @@
         </div>
         <button class="btn btn--primary btn--block" id="startBtn" type="button">Start</button>
         <p class="status" id="status" role="status"></p>
-        <p class="hint">Your script stays on your device. It is saved in this browser only.</p>
+        <p class="hint">Your script is saved in this browser only. If you use voice, your browser's speech service hears the audio.</p>
       </div>
     </section>
 
@@ -87,7 +91,7 @@
       <p class="label">How it works</p>
       <h2 id="how">Three taps to recording</h2>
       <ol class="steps">
-        <li><b>1</b><div><h3>Paste your script</h3><p>Type it or paste it in. It is saved as you go.</p></div></li>
+        <li><b>1</b><div><h3>Paste your script</h3><p>Type it, paste it, or tap Speak your script and talk it through. It is saved as you go.</p></div></li>
         <li><b>2</b><div><h3>Set speed and size</h3><p>Pick a pace you can read without rushing. Mirror it if you use a glass rig.</p></div></li>
         <li><b>3</b><div><h3>Start and record</h3><p>Count in, then start your camera app. Tap the text to pause.</p></div></li>
       </ol>
@@ -97,7 +101,8 @@
       <h2 id="faq">Questions</h2>
       <details><summary>Does it cost anything?</summary><p>No. It is free, with no sign-up.</p></details>
       <details><summary>Does it record video?</summary><p>No. It is the prompter only. Record with your phone camera or any other app, or turn on the camera preview to see yourself while you read.</p></details>
-      <details><summary>Where is my script stored?</summary><p>In your browser on this device. Nothing is uploaded.</p></details>
+      <details><summary>Where is my script stored?</summary><p>In your browser on this device. We never upload it.</p></details>
+      <details><summary>How does voice to script work?</summary><p>Tap Speak your script and talk. Your words appear in the box as you speak, with capitals and full stops added. Say &ldquo;comma&rdquo;, &ldquo;question mark&rdquo; or &ldquo;new paragraph&rdquo; to add them yourself. Tap again to stop, then edit as needed. It uses your browser&rsquo;s built-in speech recognition, so the audio is handled by your browser&rsquo;s speech service (Google for Chrome, Apple for Safari). It works best in Chrome, Edge and Safari.</p></details>
       <details><summary>Which keys work on a computer?</summary><p>Space pauses and resumes, the up and down arrows change speed, and Escape closes the prompter.</p></details>
     </section>
   </main>
