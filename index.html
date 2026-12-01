@@ -28,7 +28,7 @@
 <meta property="og:locale" content="en_AU">
 <meta property="og:url" content="https://autocue.me/">
 <meta property="og:title" content="Autocue: a free teleprompter for your phone">
-<meta property="og:description" content="Paste your script, set the speed and read it on screen while you record video. Free, in your browser.">
+<meta property="og:description" content="Paste your script, set the speed and read it on screen while you record video. A free, mobile-first teleprompter that runs in your browser.">
 <meta property="og:image" content="https://autocue.me/assets/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -37,7 +37,7 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Autocue: a free teleprompter for your phone">
-<meta name="twitter:description" content="Paste your script, set the speed and read it on screen while you record video. Free, in your browser.">
+<meta name="twitter:description" content="Paste your script, set the speed and read it on screen while you record video. A free, mobile-first teleprompter that runs in your browser.">
 <meta name="twitter:image" content="https://autocue.me/assets/twitter-card.png">
 <meta name="twitter:image:alt" content="Autocue: a free teleprompter for your phone. A script scrolling past a yellow reading line.">
 
@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-<a class="skip" href="#app">Skip to the teleprompter</a>
+<a class="skip" href="#main">Skip to content</a>
 
 <div class="wrap">
   <header class="top">
@@ -56,88 +56,22 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#FFC93C"/><rect x="7" y="8" width="18" height="3.5" rx="1.75" fill="#0B0E14" opacity=".45"/><rect x="7" y="14.25" width="18" height="3.5" rx="1.75" fill="#0B0E14"/><rect x="7" y="20.5" width="12" height="3.5" rx="1.75" fill="#0B0E14" opacity=".45"/></svg>
       Autocue
     </a>
+    <nav class="nav" aria-label="Main"><ul><li><a href="/" aria-current="page">Home</a></li><li><a href="/prompter/">Prompter</a></li><li><a href="/faq/">FAQ</a></li></ul></nav>
   </header>
 
-  <main>
-    <section class="hero">
-      <div>
-        <p class="label">Free teleprompter</p>
-        <h1>Read your script. <mark>Look at the lens.</mark></h1>
-        <p class="lead">Paste your script, set the speed and record. It scrolls on your phone, right under the camera.</p>
-        <a class="btn btn--primary" href="#app">Start prompting</a>
-      </div>
-
-      <div class="card" id="app">
-        <h2>Set up your prompter</h2>
-
-        <section class="step" aria-labelledby="s1">
-          <h3 id="s1"><b>1</b> Your script</h3>
-          <label class="field">
-            <span>Paste or type it here</span>
-            <textarea id="script" rows="9" spellcheck="true" placeholder="Hi, I'm... Today I want to show you..."></textarea>
-          </label>
-          <div class="voice">
-            <button class="chip chip--mic" id="micBtn" type="button" aria-pressed="false">Speak your script</button>
-            <span class="voice__live" id="micLive" aria-live="polite"></span>
-          </div>
-        </section>
-
-        <section class="step" aria-labelledby="s2">
-          <h3 id="s2"><b>2</b> How it reads</h3>
-          <label class="field">
-            <span>Speed <output id="speedOut">4</output></span>
-            <input id="speed" type="range" min="1" max="10" step="1" value="4" aria-label="Scroll speed">
-          </label>
-          <label class="field">
-            <span>Text size <output id="sizeOut">40 px</output></span>
-            <input id="size" type="range" min="20" max="96" step="2" value="40" aria-label="Text size">
-          </label>
-          <div class="chips">
-            <button class="chip" id="mirrorBtn" type="button" aria-pressed="false">Mirror text</button>
-          </div>
-        </section>
-
-        <section class="step" aria-labelledby="s3">
-          <h3 id="s3"><b>3</b> Camera <small>optional</small></h3>
-          <div class="cambox" id="camBox" data-on="false">
-            <video id="camPreview" playsinline muted autoplay></video>
-            <p class="cambox__off" id="camOff">Camera is off</p>
-          </div>
-          <div class="camrow">
-            <button class="btn" id="camBtn" type="button" aria-pressed="false">Turn on camera</button>
-            <label class="camsel" id="camSelWrap" hidden>
-              <span class="sr">Choose camera</span>
-              <select id="camSelect"></select>
-            </label>
-          </div>
-          <div class="chips" id="recChips" hidden>
-            <button class="chip" id="recBtn" type="button" aria-pressed="false">Record video while I read</button>
-          </div>
-          <p class="hint" id="camHint">Use your camera to see yourself while you read. Your browser will ask permission first.</p>
-          <div class="result" id="result" hidden>
-            <h4>Your recording</h4>
-            <video id="resultVideo" controls playsinline></video>
-            <button class="btn btn--primary" id="saveBtn" type="button" hidden>Save to Photos</button>
-            <a class="btn" id="download" download="autocue-recording.webm">Download video</a>
-          </div>
-        </section>
-
-        <button class="btn btn--primary btn--block" id="startBtn" type="button">Start prompter</button>
-        <p class="status" id="status" role="status"></p>
-        <p class="hint">Start gives a 3 second countdown, then your script scrolls. Click the text or press Space to pause. Your script is saved in this browser only. If you use voice, your browser&rsquo;s speech service hears the audio.</p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="demo">
-      <p class="label">See it in action</p>
-      <h2 id="demo">Autocue in 30 seconds</h2>
+  <main id="main">
+    <section class="hero hero--stack">
+      <p class="label">Free teleprompter</p>
+      <h1>Read your script. <mark>Look at the lens.</mark></h1>
+      <p class="lead">Watch how it works in 30 seconds, then try it yourself.</p>
       <video class="demo" controls playsinline preload="metadata" poster="/assets/explainer-poster.jpg" aria-label="Short narrated explainer video: paste your script, set the speed and size, then start and record.">
         <source src="/assets/autocue-explainer.mp4" type="video/mp4">
         <p>Your browser can&rsquo;t play this video. <a href="/assets/autocue-explainer.mp4">Download it</a>.</p>
       </video>
+      <p class="cta"><a class="btn btn--primary" href="/prompter/">Start prompting</a></p>
     </section>
 
-    <section class="section" aria-labelledby="how">
+<section class="section" aria-labelledby="how">
       <p class="label">How it works</p>
       <h2 id="how">Three taps to recording</h2>
       <ol class="steps">
@@ -147,15 +81,6 @@
       </ol>
     </section>
 
-    <section class="section" aria-labelledby="faq">
-      <h2 id="faq">Questions</h2>
-      <details><summary>Does it cost anything?</summary><p>No. It is free, with no sign-up.</p></details>
-      <details><summary>Can I use my computer webcam?</summary><p>Yes. In step 3 press Turn on camera and allow access when your browser asks. Pick a different camera from the list if you have more than one. You can also tick Record video while I read, then download the file when you press Stop. The video never leaves your device.</p></details>
-      <details><summary>The camera will not turn on</summary><p>Click the camera icon in your browser&rsquo;s address bar and choose Allow, then try again. Also check that no other app (Zoom, Teams) is using the camera.</p></details>
-      <details><summary>Where is my script stored?</summary><p>In your browser on this device. We never upload it.</p></details>
-      <details><summary>How does voice to script work?</summary><p>Tap Speak your script and talk. Your words appear in the box as you speak, with capitals and full stops added. Say &ldquo;comma&rdquo;, &ldquo;question mark&rdquo; or &ldquo;new paragraph&rdquo; to add them yourself. Tap again to stop, then edit as needed. It uses your browser&rsquo;s built-in speech recognition, so the audio is handled by your browser&rsquo;s speech service (Google for Chrome, Apple for Safari). It works best in Chrome, Edge and Safari.</p></details>
-      <details><summary>Which keys work on a computer?</summary><p>Space pauses and resumes, the up and down arrows change speed, and Escape stops the prompter.</p></details>
-    </section>
   </main>
 
   <footer>
@@ -165,24 +90,6 @@
   </footer>
 </div>
 
-<div class="prompter" id="prompter" role="dialog" aria-modal="true" aria-label="Teleprompter" data-open="false">
-  <div class="prompter__view">
-    <video id="cam" playsinline muted autoplay></video>
-    <div class="prompter__scroll" id="scroller"><div class="prompter__text" id="ptext"></div></div>
-    <div class="prompter__line" aria-hidden="true"></div>
-    <div class="prompter__rec" id="recInd" hidden><i></i><span id="recTime">REC 0:00</span></div>
-    <div class="prompter__count" id="count" data-on="false" aria-live="assertive"></div>
-  </div>
-  <div class="bar">
-    <button class="btn btn--primary bar__main" id="playBtn" type="button">Pause</button>
-    <button class="btn" id="slowBtn" type="button" aria-label="Slower">Slower</button>
-    <button class="btn" id="fastBtn" type="button" aria-label="Faster">Faster</button>
-    <button class="btn" id="smallBtn" type="button" aria-label="Smaller text">A-</button>
-    <button class="btn" id="bigBtn" type="button" aria-label="Bigger text">A+</button>
-    <button class="btn btn--rec" id="closeBtn" type="button">Stop</button>
-  </div>
-</div>
 
-<script src="/js/app.js" defer></script>
 </body>
 </html>

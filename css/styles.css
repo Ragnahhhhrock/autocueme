@@ -15,6 +15,13 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800;font-size:1.25rem;min-height:var(--touch-min)}
 .brand svg{width:32px;height:32px}
 
+/* nav */
+.nav ul{display:flex;gap:var(--space-1);list-style:none;flex-wrap:wrap;justify-content:flex-end}
+.nav a{display:inline-flex;align-items:center;min-height:var(--touch-min);padding:8px 16px;border-radius:var(--radius-pill);color:var(--muted);font-weight:700;text-decoration:none;border:var(--border-w) solid transparent}
+.nav a:hover{color:var(--text)}
+.nav a[aria-current=page]{color:var(--ink);background:var(--cue)}
+.top{flex-wrap:wrap;gap:var(--space-2)}
+
 /* type */
 h1{font-size:var(--fs-display);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:var(--space-3) 0 var(--space-3)}
 h2{font-size:var(--fs-title);line-height:1.15;font-weight:800;letter-spacing:-.01em;margin:0 0 var(--space-3)}
@@ -87,6 +94,14 @@ footer{padding:var(--space-5) 0 var(--space-6);color:var(--muted);font-size:var(
 footer .badge{margin:0 0 var(--space-3)}
 footer .coffee{margin:0 0 var(--space-3)}
 
+.hero--stack{display:block;padding-bottom:var(--space-4)}
+.hero--stack h1{margin-top:var(--space-2)}
+.hero--stack .demo{max-width:760px}
+.hero--stack .lead{max-width:none;margin-bottom:var(--space-3)}
+.cta{margin:var(--space-4) 0 0}
+.card--tool{max-width:720px;margin:0 auto}
+.h1-sm{font-size:var(--fs-title);line-height:1.15;font-weight:800;letter-spacing:-.01em;margin:0 0 var(--space-3)}
+.section--page{padding-top:var(--space-3)}
 .demo{display:block;width:100%;aspect-ratio:16/9;background:#000;border:var(--border-w) solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-hard-md)}
 
 /* prompter */
@@ -120,7 +135,7 @@ footer .coffee{margin:0 0 var(--space-3)}
   .bar__main{grid-column:auto;order:-1;padding:0 28px}
 }
 @media (min-width:960px){
-  .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:var(--space-5);align-items:center}
+  .hero:not(.hero--stack):not(.hero--app){display:grid;grid-template-columns:1.05fr 1fr;gap:var(--space-5);align-items:center}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
