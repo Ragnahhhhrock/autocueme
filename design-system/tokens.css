@@ -1,20 +1,25 @@
-/* Autocue design tokens. Source of truth: tokens.json */
+/* Autocue design tokens (Direction C: Pop). Source of truth: tokens.json */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --ink: #0B0E14;
-  --surface: #141925;
-  --surface-2: #1C2333;
-  --line: #3A4668;
-  --text: #F4F6FB;
-  --muted: #A8B2C8;
-  --cue: #FFC93C;
-  --rec: #FF4D5E;
+  --ink: #0F1033;
+  --blue: #2F3BFF;
+  --cue: #FFE14D;
+  --rec: #D61F52;
+  --page: #F7F7FB;
+  --surface: #FFFFFF;
+  --surface-2: #F7F7FB;
+  --line: #0F1033;
+  --text: #0F1033;
+  --muted: #55587F;
+  --on-blue: #FFFFFF;
+  --on-blue-muted: #E6E8FF;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
-  --fs-display: 2.5rem;
-  --fs-title: 1.75rem;
+  --fs-display: 2.875rem;
+  --fs-title: 1.875rem;
   --fs-lead: 1.25rem;
   --fs-body: 1.0625rem;
   --fs-small: .875rem;
@@ -27,20 +32,20 @@
   --space-5: 40px;
   --space-6: 64px;
 
-  --radius-sm: 12px;
+  --radius-sm: 14px;
   --radius-md: 20px;
   --radius-lg: 28px;
   --radius-pill: 999px;
 
   --border-w: 2px;
-  --shadow-hard-sm: 3px 3px 0 0 #000;
-  --shadow-hard-md: 5px 5px 0 0 #000;
+  --shadow-hard-sm: 3px 3px 0 0 var(--ink);
+  --shadow-hard-md: 6px 6px 0 0 var(--ink);
   --touch-min: 48px;
 }
 
 @media (min-width: 640px) {
-  :root { --fs-display: 3.5rem; --fs-title: 2.25rem; --fs-lead: 1.375rem; }
+  :root { --fs-display: 4.25rem; --fs-title: 2.5rem; --fs-lead: 1.375rem; }
 }
 @media (min-width: 960px) {
-  :root { --fs-display: 4rem; }
+  :root { --fs-display: 5.5rem; }
 }

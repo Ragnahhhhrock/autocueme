@@ -39,6 +39,7 @@
     speedOut.textContent = speed.value;
     sizeOut.textContent = size.value + " px";
     ptext.style.fontSize = size.value + "px";
+    prompter.style.setProperty("--fs", size.value + "px");
     ptext.classList.toggle("mirror", isOn(mirrorBtn));
   }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
