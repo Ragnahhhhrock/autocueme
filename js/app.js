@@ -333,7 +333,21 @@
       micLive.textContent = "Voice input is not supported in this browser. Tap the text box and use the microphone key on your keyboard instead, or try Chrome (Android) or Safari (iPhone).";
     });
   } else {
-    micBtn.addEventListener("click", function () { wantListening ? stopListening() : startListening(); });
+    /* Ask for mic permission explicitly on tap, so mobile browsers show their prompt */
+    micBtn.addEventListener("click", function () {
+      if (wantListening) { stopListening(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startListening(); return; }
+      micLive.textContent = "Asking for microphone access. Choose Allow.";
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (m) {
+        m.getTracks().forEach(function (t) { t.stop(); });
+        micLive.textContent = "";
+        startListening();
+      }).catch(function (e) {
+        track("voice_error", { error: (e && e.name) || "mic_permission" });
+        var msg = (e && e.name === "NotFoundError") ? "No microphone found." : "Microphone blocked. Allow it in your browser or phone settings, then tap again.";
+        micLive.textContent = msg; statusEl.textContent = msg;
+      });
+    });
     script.addEventListener("input", function () { if (wantListening) { baseText = script.value; segments = []; sessionSegs = []; interim = ""; } });
   }
 
